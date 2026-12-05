@@ -52,7 +52,7 @@ export function processDataRootConfig(options) {
         dataRoot = resolve(cwd, envRoot);
         source = "env";
     }
-    const argvRoot = readFlagValue(args, dataRootFlag, "process data root");
+    const argvRoot = processFlagValue(args, dataRootFlag, "process data root");
     if (argvRoot.value !== undefined) {
         dataRoot = resolve(cwd, argvRoot.value);
         source = "argv";
@@ -80,7 +80,7 @@ export function processArgumentsWithoutConfigFlags(args, flags = ["--data-root",
     return Object.freeze(kept);
 }
 function resolveConfigPath(options) {
-    const argvConfig = readFlagValue(options.args, options.configFlag, "process config");
+    const argvConfig = processFlagValue(options.args, options.configFlag, "process config");
     if (argvConfig.value !== undefined)
         return resolve(options.cwd, argvConfig.value);
     const envConfig = options.configEnvName === undefined ? undefined : trimmed(options.env[options.configEnvName]);
@@ -225,7 +225,15 @@ function receiveSectionPathMetadata(dataRoot, refusal) {
         throw refusal("existing data/ must be a real directory without symlink backing");
     }
 }
-function readFlagValue(args, flag, label) {
+/** Read one once-only process flag from an argument list, as `flag value` or
+ * `flag=value`; the same grammar `processArgumentsWithoutConfigFlags` strips.
+ * The value is trimmed. Returns a frozen `{ found, value? }`: `value` is absent
+ * exactly when the flag is. `label` names the caller in refusals. A second
+ * occurrence in either form throws `${label}: ${flag} must be supplied once`;
+ * an empty or blank value, or in the spaced form a missing next argument or
+ * one starting with `--`, throws `${label}: ${flag} requires a non-empty
+ * value`. Pure: reads only `args`, which must hold strings. */
+export function processFlagValue(args, flag, label) {
     let found = false;
     let value;
     for (let index = 0; index < args.length; index += 1) {
